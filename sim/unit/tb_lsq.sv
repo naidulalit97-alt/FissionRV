@@ -147,13 +147,27 @@ module tb_lsq;
         expect_load("forward half (sign)", 21, 32'hFFFFCAFE);
         expect_load("forward byte", 22, 32'h00000084);
         check("forwarded loads did not read memory", mem_reads, n);
+                // ---- 2b. unsigned byte and halfword forwarding
+        dispatch(0, 2, 0, 0, s2);
+        dispatch(1, 0, 0, 6'd23, l3);
+        dispatch(1, 1, 0, 6'd24, l0);
+        execute(0, s2, 32'h40, 32'h80FF7F01);
+        execute(1, l3, 32'h43);
+        execute(1, l0, 32'h42);
+        expect_load("forward byte unsigned", 23, 32'h00000080);
+        expect_load("forward half unsigned", 24, 32'h000080FF);
+
         // ---- 3. nothing is written before commit, then in order
         check("no write before commit", writes_addr.size(), 2);
-        commit(0); commit(0); commit(1); commit(1); commit(1);
+        commit(0); commit(0);
+        commit(1); commit(1); commit(1);
+        commit(0);
+        commit(1); commit(1);
         idle(4);
-        check("writes after commit", writes_addr.size(), 4);
+        check("writes after commit", writes_addr.size(), 5);
         check("1st write data", writes_data[2], 32'h11111111);
         check("2nd write data", writes_data[3], 32'hCAFE8421);
+        check("3rd write data", writes_data[4], 32'h80FF7F01);
 
         // ---- 4. byte store inside the loaded word: load waits for the store to reach memory
         dispatch(0, 0, 0, 0, s0);
